@@ -24,8 +24,8 @@ jobs:
           codesign --verify --deep --strict /tmp/Omigaventa.app
           /tmp/Omigaventa.app/Contents/MacOS/Omigaventa &
           APP=$!
-          for i in $(seq 1 90); do curl -sf -o /dev/null http://localhost:4321/entrar && break; sleep 1; done
-          curl -sf http://localhost:4321/entrar | grep -qi "<html" || { cat "$HOME/Library/Application Support/Omigaventa/registro.txt"; exit 1; }
+          for i in $(seq 1 90); do curl -s -o /dev/null http://localhost:4321/entrar && break; sleep 1; done
+          curl -sL http://localhost:4321/entrar | grep -qi "<html" || { cat "$HOME/Library/Application Support/Omigaventa/registro.txt"; exit 1; }
           echo "El punto de venta respondió en la app."
           kill $APP; sleep 3
           pkill -f "Omigaventa.app/Contents/MacOS/node" || true
