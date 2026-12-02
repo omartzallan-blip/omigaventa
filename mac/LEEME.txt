@@ -1,0 +1,25 @@
+OMIGAVENTA PARA MAC
+===================
+
+Cómo armar las apps (en tu Mac):
+1. Copia esta carpeta "mac" a la Mac (solo esta carpeta; nunca copies la carpeta "licencias").
+2. Instala Node (nodejs.org) y las herramientas de Apple. En la Terminal:
+     xcode-select --install
+3. En la Terminal, dentro de esta carpeta:
+     node crear-app-mac.mjs
+4. En la carpeta "salida" quedan:
+     Instalar Omigaventa.dmg
+     Instalar Omigaventa Multicaja.dmg
+
+El script baja la última versión publicada (y revisa que tenga tu firma) y Node oficial.
+Sirve para Mac con chip Apple y Mac Intel. Pide macOS 13.5 o más nuevo.
+
+Cómo se instala en la Mac del cliente:
+1. Abrir el .dmg y arrastrar la app a "Aplicaciones".
+2. La primera vez: clic derecho en la app → Abrir → Abrir.
+   (Si no deja: Ajustes del Sistema → Privacidad y seguridad → "Abrir de todos modos".)
+   Esto pasa porque la app no está firmada con una cuenta de Apple Developer.
+3. Multicaja: la Mac pregunta si permite conexiones entrantes; hay que dar "Permitir".
+
+Los datos quedan en:  ~/Library/Application Support/Omigaventa/programa/datos
+Las actualizaciones llegan solas, igual que en Windows.

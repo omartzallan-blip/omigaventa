@@ -1,0 +1,24 @@
+# Arma Omigaventa para Mac en una Mac de GitHub (no hace falta tener Mac ni usar la Terminal).
+# Deja "Instalar Omigaventa.dmg" e "Instalar Omigaventa Multicaja.dmg" en la publicación "mac"
+# (marcada como prueba para que nunca sea la "última": las actualizaciones siguen igual).
+name: Instaladores para Mac
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Armar las apps y los .dmg
+        run: node mac/crear-app-mac.mjs
+      - name: Subir los .dmg
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view mac >/dev/null 2>&1 || gh release create mac --title "Omigaventa para Mac" --notes "Instaladores para Mac." --prerelease --latest=false
+          gh release upload mac "mac/salida/Instalar Omigaventa.dmg" "mac/salida/Instalar Omigaventa Multicaja.dmg" --clobber
