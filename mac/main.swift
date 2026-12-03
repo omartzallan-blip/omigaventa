@@ -39,6 +39,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   var vista: WKWebView!
   var servidor: Process?
   var saliendo = false
+  var cerrarYa = false     // la pantalla de Salir ya terminó (o no hay sesión): se cierra sin preguntar
+  var preguntando = false
   var esperando = false
   var reintentos = 0
   var ventanitas: [NSWindow] = []
@@ -52,6 +54,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   var programa: URL { soporte.appendingPathComponent("programa") }
 
   func applicationDidFinishLaunching(_ n: Notification) {
+    // Al apagar la computadora o cerrar sesión no se pregunta.
+    NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(seApaga(_:)), name: NSWorkspace.willPowerOffNotification, object: nil)
     armarMenu()
     armarVentana()
     do { try prepararPrograma() } catch {
@@ -173,8 +177,36 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     }
   }
 
+  // Al dar clic en la X (o Cmd+Q) no se cierra de golpe: se muestra la pantalla de Salir del programa
+  // (cerrar el turno o dejarlo abierto). Si no hay sesión o la página no contesta, se cierra.
+  func preguntarAntesDeCerrar() {
+    if preguntando { return }
+    preguntando = true
+    var contesto = false
+    vista.evaluateJavaScript("window.omigaventaCerrar ? window.omigaventaCerrar() : false") { r, _ in
+      contesto = true
+      self.preguntando = false
+      if (r as? Bool) != true { self.cerrarYa = true; NSApp.terminate(nil) }
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+      if !contesto { self.preguntando = false; self.cerrarYa = true; NSApp.terminate(nil) }
+    }
+  }
+
+  func windowShouldClose(_ w: NSWindow) -> Bool {
+    if w !== ventana || cerrarYa || saliendo { return true }
+    preguntarAntesDeCerrar()
+    return false
+  }
+
+  @objc func seApaga(_ n: Notification) { cerrarYa = true }
+
   func applicationShouldTerminate(_ s: NSApplication) -> NSApplication.TerminateReply {
     if saliendo { return .terminateNow }
+    if !cerrarYa && vista.url?.host != nil {
+      preguntarAntesDeCerrar()
+      return .terminateCancel
+    }
     saliendo = true
     ventana.orderOut(nil)
     DispatchQueue.global().async {
@@ -202,6 +234,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
       };
       """, injectionTime: .atDocumentStart, forMainFrameOnly: false))
     control.add(self, name: "imprimir")
+    control.add(self, name: "cerrar")
     c.userContentController = control
     vista = WKWebView(frame: .zero, configuration: c)
     vista.navigationDelegate = self
@@ -413,6 +446,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   // ───────────── Imprimir ─────────────
 
   func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
+    if m.name == "cerrar" { cerrarYa = true; NSApp.terminate(nil); return }
     guard m.name == "imprimir", let d = m.body as? [String: Any] else { return }
     let origen = m.webView ?? vista!
     if (d["principal"] as? Bool) == true { imprimir(origen); return }
